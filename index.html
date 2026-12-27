@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LMU Setup-App</title>
+<style>
+  body{font-family:system-ui,sans-serif;background:#14171c;color:#e8eaed;max-width:760px;margin:0 auto;padding:16px}
+  h2{font-size:1.05rem;margin:24px 0 8px;color:#8ab4f8}
+  .row{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid #2a2f37}
+  .name{flex:1}
+  .info{display:block;font-size:.8rem;color:#9aa0a6}
+  .changed .info{color:#fdd663}
+  button,input{font:inherit}
+  button{background:#2a2f37;color:inherit;border:0;border-radius:6px;min-width:40px;padding:6px 12px;cursor:pointer}
+  button:disabled{opacity:.35;cursor:default}
+  input[type=text]{background:#1f232a;color:inherit;border:1px solid #3c424c;border-radius:6px;padding:6px}
+  .val{width:3ch;text-align:center;font-weight:600}
+  #bar{display:none;gap:8px;flex-wrap:wrap;margin-top:24px}
+</style>
+</head>
+<body>
+<h1>LMU Setup-App</h1>
+<p>Öffne eine Setup-Datei (<code>.svm</code>), ändere Werte mit − und + und speichere sie unter neuem Namen. Die Originaldatei bleibt unverändert.</p>
+<p>Die Zahl ist die <b>Stufe</b>, wie sie in der Datei steht. Was eine Stufe bedeutet (z. B. kPa oder Grad), zeigt dir die Garage im Spiel nach dem Laden.</p>
+<input type="file" id="file" accept=".svm">
+<p id="status"></p>
+<div id="list"></div>
+<div id="bar">
+  <input type="text" id="fname" value="MeinSetup">
+  <button id="save">Als neue Datei speichern</button>
+</div>
+<script>
+const SECTIONS = {GENERAL:'Allgemein',LEFTFENDER:'Kotflügel links',RIGHTFENDER:'Kotflügel rechts',FRONTWING:'Frontflügel',REARWING:'Heckflügel',BODYAERO:'Kühlung und Aerodynamik',SUSPENSION:'Fahrwerk',CONTROLS:'Bremsen und Fahrhilfen',ENGINE:'Motor',DRIVELINE:'Antrieb',FRONTLEFT:'Rad vorne links',FRONTRIGHT:'Rad vorne rechts',REARLEFT:'Rad hinten links',REARRIGHT:'Rad hinten rechts'};
+const NAMES = {Fuel:'Kraftstoff',FW:'Frontflügel',RW:'Heckflügel',WaterRadiator:'Wasserkühler',OilRadiator:'Ölkühler',BrakeDuct:'Bremsbelüftung vorne',BrakeDuctRear:'Bremsbelüftung hinten',FrontAntiSway:'Stabilisator vorne',RearAntiSway:'Stabilisator hinten',FrontToeIn:'Spur vorne',RearToeIn:'Spur hinten',SteerLock:'Lenkeinschlag',RearBrake:'Bremsbalance',BrakeMigration:'Bremsmigration',BrakePressure:'Bremsdruck',TractionControlMap:'Traktionskontrolle',TCPowerCutMap:'TC Leistungsreduzierung',TCSlipAngleMap:'TC Schlupfwinkel',AntilockBrakeSystemMap:'ABS',DiffPower:'Differenzial Zug',DiffCoast:'Differenzial Schub',DiffPreload:'Differenzial Vorspannung',Camber:'Sturz',Pressure:'Reifendruck',Spring:'Feder',RideHeight:'Fahrhöhe',SlowBump:'Druckstufe langsam',FastBump:'Druckstufe schnell',SlowRebound:'Zugstufe langsam',FastRebound:'Zugstufe schnell',BrakeDisc:'Bremsscheibe',BrakePad:'Bremsbelag',Compound:'Reifenmischung'};
+// Zeile: optional "//", dann NameSetting=Zahl//Beschreibung
+const LINE = /^(\/\/)?(\w+)Setting=(\d+)\/\/(.*)$/;
+const LOCKED = /^(Non-adjustable|N\/A|Fixed|Detached|Available|Unlimited)$/i;
+
+let lines = [], items = [];
+
+function parse(text){
+  // LMU schreibt teils \r\r\n: nur an \n trennen, die \r bleiben in der Zeile
+  lines = text.split('\n');
+  items = [];
+  let section = '';
+  lines.forEach((raw, i) => {
+    const l = raw.replace(/\r+$/, '');
+    const s = l.match(/^\[(\w+)\]/);
+    if (s) { section = s[1]; return; }
+    const m = l.match(LINE);
+    if (!m || !SECTIONS[section] || m[2] === 'VehicleClass' || m[2] === 'Upgrade') return;
+    const desc = m[4].trim();
+    if (LOCKED.test(desc)) return;
+    items.push({i, section, key: m[2], orig: +m[3], value: +m[3], desc});
+  });
+}
+
+function build(){
+  // Nur geänderte Zeilen neu schreiben, alles andere bleibt wie im Original
+  const out = lines.slice();
+  for (const it of items)
+    if (it.value !== it.orig)
+      out[it.i] = `${it.key}Setting=${it.value}//geaendert, vorher Stufe ${it.orig}` + lines[it.i].match(/\r*$/)[0];
+  return out.join('\n');
+}
+
+function render(){
+  const list = document.getElementById('list');
+  list.textContent = '';
+  let last = '';
+  for (const it of items) {
+    if (it.section !== last) {
+      const h = document.createElement('h2');
+      h.textContent = SECTIONS[it.section];
+      list.append(h);
+      last = it.section;
+    }
+    const row = document.createElement('div');
+    row.className = 'row';
+    row.innerHTML = '<span class="name"><span class="label"></span><span class="info"></span></span><button>−</button><span class="val"></span><button>+</button>';
+    const [minus, plus] = row.querySelectorAll('button');
+    row.querySelector('.label').textContent = NAMES[it.key] || it.key;
+    const update = () => {
+      const diff = it.value - it.orig;
+      row.classList.toggle('changed', diff !== 0);
+      row.querySelector('.val').textContent = it.value;
+      row.querySelector('.info').textContent = diff === 0
+        ? 'Ausgangswert: ' + (it.desc || 'ohne Angabe')
+        : `${diff > 0 ? '+' : ''}${diff} Stufen gegenüber ${it.desc || 'Stufe ' + it.orig}`;
+      minus.disabled = it.value <= 0;
+    };
+    minus.onclick = () => { it.value--; update(); };
+    plus.onclick = () => { it.value++; update(); };
+    update();
+    list.append(row);
+  }
+}
+
+// Byteweise lesen und schreiben, damit Sonderzeichen erhalten bleiben
+const decode = buf => Array.from(new Uint8Array(buf), b => String.fromCharCode(b)).join('');
+const encode = text => Uint8Array.from(text, c => c.charCodeAt(0));
+
+function load(text){
+  parse(text);
+  render();
+  document.getElementById('status').textContent = items.length
+    ? items.length + ' einstellbare Werte gefunden.'
+    : 'Keine einstellbaren Werte gefunden. Ist das eine LMU-Setup-Datei?';
+  document.getElementById('bar').style.display = items.length ? 'flex' : 'none';
+}
+
+document.getElementById('file').onchange = async e => {
+  const f = e.target.files[0];
+  if (!f) return;
+  load(decode(await f.arrayBuffer()));
+  document.getElementById('fname').value = f.name.replace(/\.svm$/i, '') + '_neu';
+};
+
+document.getElementById('save').onclick = () => {
+  const name = document.getElementById('fname').value.replace(/[\\/:*?"<>|]/g, '').trim() || 'MeinSetup';
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([encode(build())]));
+  a.download = name + '.svm';
+  a.click();
+  URL.revokeObjectURL(a.href);
+};
+</script>
+</body>
+</html>
