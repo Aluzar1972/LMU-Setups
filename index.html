@@ -21,7 +21,15 @@
 </head>
 <body>
 <h1>LMU Setup-App</h1>
-<p>Öffne eine Setup-Datei (<code>.svm</code>), ändere Werte mit − und + und speichere sie unter neuem Namen. Die Originaldatei bleibt unverändert.</p>
+<p>Mit dieser App änderst du Setup-Dateien (<code>.svm</code>) von Le Mans Ultimate im Browser. Die Datei bleibt auf deinem Gerät und wird nicht hochgeladen.</p>
+<h2>So geht’s</h2>
+<ol>
+  <li>Speichere im Spiel in der Garage ein Setup.</li>
+  <li>Öffne die Datei hier. Normalerweise liegt sie unter <code>Le Mans Ultimate\UserData\player\Settings\&lt;Strecke&gt;\</code>.</li>
+  <li>Ändere die Werte in kleinen Schritten mit − und +.</li>
+  <li>Speichere unter neuem Namen. Die Originaldatei bleibt unverändert.</li>
+  <li>Kopiere die neue Datei in denselben Streckenordner, lade sie in der Garage und kontrolliere die Werte.</li>
+</ol>
 <p>Die Zahl ist die <b>Stufe</b>, wie sie in der Datei steht. Was eine Stufe bedeutet (z. B. kPa oder Grad), zeigt dir die Garage im Spiel nach dem Laden.</p>
 <input type="file" id="file" accept=".svm">
 <p id="status"></p>
@@ -30,6 +38,9 @@
   <input type="text" id="fname" value="MeinSetup">
   <button id="save">Als neue Datei speichern</button>
 </div>
+<footer style="margin-top:32px;font-size:.8rem;color:#9aa0a6">
+  Inoffizielles Fanprojekt. Es steht in keiner Verbindung zu den Entwicklern oder Herausgebern von Le Mans Ultimate und wird von ihnen nicht unterstützt. Nutzung auf eigene Verantwortung.
+</footer>
 <script>
 const SECTIONS = {GENERAL:'Allgemein',LEFTFENDER:'Kotflügel links',RIGHTFENDER:'Kotflügel rechts',FRONTWING:'Frontflügel',REARWING:'Heckflügel',BODYAERO:'Kühlung und Aerodynamik',SUSPENSION:'Fahrwerk',CONTROLS:'Bremsen und Fahrhilfen',ENGINE:'Motor',DRIVELINE:'Antrieb',FRONTLEFT:'Rad vorne links',FRONTRIGHT:'Rad vorne rechts',REARLEFT:'Rad hinten links',REARRIGHT:'Rad hinten rechts'};
 const NAMES = {Fuel:'Kraftstoff',FW:'Frontflügel',RW:'Heckflügel',WaterRadiator:'Wasserkühler',OilRadiator:'Ölkühler',BrakeDuct:'Bremsbelüftung vorne',BrakeDuctRear:'Bremsbelüftung hinten',FrontAntiSway:'Stabilisator vorne',RearAntiSway:'Stabilisator hinten',FrontToeIn:'Spur vorne',RearToeIn:'Spur hinten',SteerLock:'Lenkeinschlag',RearBrake:'Bremsbalance',BrakeMigration:'Bremsmigration',BrakePressure:'Bremsdruck',TractionControlMap:'Traktionskontrolle',TCPowerCutMap:'TC Leistungsreduzierung',TCSlipAngleMap:'TC Schlupfwinkel',AntilockBrakeSystemMap:'ABS',DiffPower:'Differenzial Zug',DiffCoast:'Differenzial Schub',DiffPreload:'Differenzial Vorspannung',Camber:'Sturz',Pressure:'Reifendruck',Spring:'Feder',RideHeight:'Fahrhöhe',SlowBump:'Druckstufe langsam',FastBump:'Druckstufe schnell',SlowRebound:'Zugstufe langsam',FastRebound:'Zugstufe schnell',BrakeDisc:'Bremsscheibe',BrakePad:'Bremsbelag',Compound:'Reifenmischung'};
